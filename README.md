@@ -66,7 +66,7 @@ Bug reports, ideas, and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTIN
 
 ## Support
 
-If Kupass keeps your passwords safe, you can [buy me a coffee](https://www.buymeacoffee.com/kudanil). Feedback helps just as much: open an issue and tell me what works and what doesn't.
+You can [support Kupass on Ko-fi](https://ko-fi.com/nielcodeoss) to help with maintenance. Feedback is welcome too: open an issue to tell us what works and what doesn't.
 
 ## License
 
