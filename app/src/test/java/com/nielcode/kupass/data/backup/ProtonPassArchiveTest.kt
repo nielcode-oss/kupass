@@ -2,6 +2,7 @@ package com.nielcode.kupass.data.backup
 
 import java.io.BufferedInputStream
 import java.io.ByteArrayOutputStream
+import java.util.Base64
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import org.junit.Assert.assertArrayEquals
@@ -11,6 +12,30 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ProtonPassArchiveTest {
+    @Test
+    fun `stored Proton export reads past an attachment with a data descriptor`() {
+        // STORED local headers have bit 3 set and zero sizes, as in Proton's client-zip output.
+        val archive =
+            Base64.getMimeDecoder()
+                .decode(
+                    """
+                    UEsDBBQACAAAAHQRkF0AAAAAAAAAAAAAAAAgAAAAUHJvdG9uIFBhc3MvZmlsZXMvYXR0YWNobWVudC5iaW5hdHRh
+                    Y2htZW50UEsHCLvZX3kKAAAACgAAAFBLAwQUAAgAAAB0EZBdAAAAAAAAAAAAAAAAFQAAAFByb3RvbiBQYXNzL2Rh
+                    dGEuanNvbnt9UEsHCEO/pqMCAAAAAgAAAFBLAQIUABQACAAAAHQRkF272V95CgAAAAoAAAAgAAAAAAAAAAAAAACA
+                    AQAAAABQcm90b24gUGFzcy9maWxlcy9hdHRhY2htZW50LmJpblBLAQIUABQACAAAAHQRkF1Dv6ajAgAAAAIAAAAV
+                    AAAAAAAAAAAAAACAAVgAAABQcm90b24gUGFzcy9kYXRhLmpzb25QSwUGAAAAAAIAAgCRAAAAnQAAAAAA
+                    """
+                        .trimIndent()
+                )
+
+        val content =
+            archive.inputStream().buffered().use {
+                ProtonPassArchive.read(it) { archive.inputStream() }
+            } as ProtonPassArchive.Content.Json
+
+        assertArrayEquals("{}".toByteArray(), content.bytes)
+    }
+
     @Test
     fun `data json inside Proton Pass folder`() {
         val bytes = "{}".toByteArray()

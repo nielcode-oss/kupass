@@ -82,6 +82,18 @@ class ProtonPassItemTest {
     }
 
     @Test
+    fun `secure notes retain custom fields`() {
+        val entry =
+            requireNotNull(
+                login
+                    .copy(type = "note", note = "test note", extraFields = listOf("PIN" to "1234"))
+                    .toEntry()
+            )
+
+        assertEquals("test note\n\nPIN: 1234", entry.notes)
+    }
+
+    @Test
     fun `note item keeps name and note only`() {
         val entry =
             requireNotNull(

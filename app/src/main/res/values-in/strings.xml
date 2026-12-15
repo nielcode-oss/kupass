@@ -16,7 +16,7 @@
     <string name="data_export_title">Ekspor</string>
     <string name="data_import_title">Impor</string>
     <string name="data_export_subtitle">Cadangan .kupass yang dilindungi kata sandi</string>
-    <string name="data_import_subtitle">Cadangan Kupass atau CSV Google Password Manager</string>
+    <string name="data_import_subtitle">Cadangan Kupass, Google Password Manager, atau Proton Pass</string>
 
     <string name="url_label">URL</string>
     <string name="notes_label">Catatan</string>
@@ -63,6 +63,8 @@
     <string name="backup_password_mismatch">Kata sandi tidak cocok</string>
     <string name="backup_import_dialog_title">Masukkan kata sandi cadangan</string>
     <string name="backup_import_dialog_message">Cadangan ini terenkripsi. Masukkan kata sandi yang kamu buat saat mengekspornya.</string>
+    <string name="proton_import_dialog_title">Masukkan frasa sandi Proton Pass</string>
+    <string name="proton_import_dialog_message">Ekspor Proton Pass ini terenkripsi. Masukkan frasa sandi yang kamu buat saat mengekspornya.</string>
     <string name="backup_wrong_password">Kata sandi salah atau file rusak</string>
     <string name="backup_working">Mohon tunggu…</string>
     <string name="backup_import_working">Mengimpor kata sandi</string>

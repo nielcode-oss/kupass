@@ -20,11 +20,11 @@ internal data class ProtonPassItem(
 }
 
 internal fun ProtonPassItem.toEntry(): PasswordEntity? {
-    if (trashed) return null
-    val siteName = name.takeUnless(String::isBlank) ?: urls.firstOrNull()?.urlHost() ?: return null
+    val siteName = name.ifBlank { urls.firstOrNull()?.urlHost().orEmpty() }
+    if (trashed || siteName.isBlank()) return null
     return when (type) {
         "login" -> loginEntry(siteName)
-        "note" -> PasswordEntity(siteName = siteName, password = "", notes = note)
+        "note" -> PasswordEntity(siteName = siteName, password = "", notes = notesWith(extraFields))
         "wifi" ->
             PasswordEntity(siteName = siteName, password = password, notes = notesWith(extraFields))
         else -> null

@@ -224,7 +224,7 @@ fun MainPagerScreen(
     val consent = authState.export?.takeIf { it.entryId == entryId }
     BackupDialogs(
         showExportDialog = consent?.phase == ExportConsent.Phase.Password,
-        importWrongPassword = importPrompt?.wrongPassword,
+        importPrompt = importPrompt,
         busy = backupBusy,
         operation = backupOperation,
         progress = backupProgress,
@@ -489,13 +489,12 @@ private class HideOnScrollConnection(private val onVisibilityChange: (Boolean) -
 /**
  * Export password, import password, and progress dialogs.
  *
- * @param importWrongPassword null when no encrypted import is pending; otherwise whether the last
- *   attempt used a wrong password.
+ * @param importPrompt non-null while an encrypted import is pending.
  */
 @Composable
 private fun BackupDialogs(
     showExportDialog: Boolean,
-    importWrongPassword: Boolean?,
+    importPrompt: BackupViewModel.ImportPrompt?,
     busy: Boolean,
     operation: BackupOperation?,
     progress: BackupViewModel.BackupProgress?,
@@ -507,9 +506,10 @@ private fun BackupDialogs(
     if (showExportDialog) {
         ExportPasswordDialog(onConfirm = onExportConfirm, onDismiss = onExportDismiss)
     }
-    if (importWrongPassword != null && !busy) {
+    if (importPrompt != null && !busy) {
         ImportPasswordDialog(
-            wrongPassword = importWrongPassword,
+            wrongPassword = importPrompt.wrongPassword,
+            proton = importPrompt.proton,
             onConfirm = onImportPassword,
             onDismiss = onImportDismiss,
         )

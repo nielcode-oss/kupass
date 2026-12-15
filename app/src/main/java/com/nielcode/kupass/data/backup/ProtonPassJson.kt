@@ -48,7 +48,10 @@ internal object ProtonPassJson {
         val extraFields = data.array("extraFields").mapNotNull(::decodeField)
         val wifiFields =
             if (type == "wifi") {
-                listOf("SSID" to content.text("ssid"), "Security" to content.text("security"))
+                listOf("SSID" to content.text("ssid"), "Security" to content.text("security")) +
+                    content.array("sections").flatMap { section ->
+                        section.array("sectionFields").mapNotNull(::decodeField)
+                    }
             } else emptyList()
 
         return ProtonPassItem(

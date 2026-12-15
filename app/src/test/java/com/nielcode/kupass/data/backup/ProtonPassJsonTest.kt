@@ -9,7 +9,11 @@ class ProtonPassJsonTest {
     fun `current export maps login with autofillUrls and extraFields`() {
         val login =
             item(
-                """"itemEmail":"a@x.com","itemUsername":"","password":"p","autofillUrls":[{"url":"https://a.com","mode":0}],"totpUri":"" """,
+                """
+                "itemEmail":"a@x.com","itemUsername":"","password":"p",
+                "autofillUrls":[{"url":"https://a.com","mode":0}],"totpUri":""
+                """
+                    .trimIndent(),
                 fields = """{"fieldName":"PIN","type":"hidden","data":{"content":"1234"}}""",
             )
 
@@ -45,7 +49,7 @@ class ProtonPassJsonTest {
     @Test
     fun `items across several vaults are all read`() {
         val login = item(name = "Work")
-        val note = item(name = "Personal", type = "note", note = "test note")
+        val note = item(name = "Personal", type = "note")
         val json =
             """{"version":"1.30.0","vaults":{"work":{"items":[$login]},"personal":{"items":[$note]}}}"""
 
@@ -87,14 +91,20 @@ class ProtonPassJsonTest {
     fun `wifi preserves network fields in notes`() {
         val wifi =
             item(
-                """"ssid":"Guest","security":"WPA2","password":"fake-wifi-password"""",
+                """
+                "ssid":"Guest","security":"WPA2","password":"fake-wifi-password",
+                "sections":[{"sectionName":"Router","sectionFields":[
+                  {"fieldName":"Admin","type":"text","data":{"content":"guest-admin"}}
+                ]}]
+                """
+                    .trimIndent(),
                 type = "wifi",
             )
 
         val entry = ProtonPassJson.decode(export(wifi)).entries.single()
 
         assertEquals("fake-wifi-password", entry.password)
-        assertEquals("SSID: Guest\nSecurity: WPA2", entry.notes)
+        assertEquals("SSID: Guest\nSecurity: WPA2\nAdmin: guest-admin", entry.notes)
     }
 
     @Test
@@ -125,7 +135,6 @@ class ProtonPassJsonTest {
         state: Int = 1,
         name: String = "Example",
         type: String = "login",
-        note: String = "",
     ): String =
-        """{"state":$state,"data":{"type":"$type","metadata":{"name":"$name","note":"$note"},"content":{$fieldsInContent},"extraFields":[$fields]}}"""
+        """{"state":$state,"data":{"type":"$type","metadata":{"name":"$name"},"content":{$fieldsInContent},"extraFields":[$fields]}}"""
 }

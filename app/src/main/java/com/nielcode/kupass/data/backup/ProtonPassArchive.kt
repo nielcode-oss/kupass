@@ -1,7 +1,9 @@
 package com.nielcode.kupass.data.backup
 
+import java.io.BufferedInputStream
 import java.io.IOException
 import java.io.InputStream
+import java.nio.BufferUnderflowException
 import java.util.zip.ZipInputStream
 
 internal object ProtonPassArchive {
@@ -11,24 +13,38 @@ internal object ProtonPassArchive {
         class Encrypted(val armored: ByteArray) : Content
     }
 
-    fun read(input: InputStream): Content {
+    fun read(input: InputStream, reopen: (() -> InputStream)? = null): Content =
         try {
-            ZipInputStream(input).use { zip ->
-                while (true) {
-                    val entry = zip.nextEntry ?: break
-                    if (!entry.isDirectory) {
-                        when (entry.name.removePrefix("Proton Pass/")) {
-                            "data.json" -> return Content.Json(BackupInput.readBytes(zip))
-                            "data.pgp" -> return Content.Encrypted(BackupInput.readBytes(zip))
-                        }
-                    }
-                }
+            if (
+                reopen != null && input is BufferedInputStream && ProtonPassStoredZip.matches(input)
+            ) {
+                ProtonPassStoredZip.read(input, reopen)
+            } else {
+                ZipInputStream(input).use(::readContent)
             }
         } catch (_: IOException) {
             throw BackupException.Malformed()
         } catch (_: IllegalArgumentException) {
             throw BackupException.Malformed()
+        } catch (_: BufferUnderflowException) {
+            throw BackupException.Malformed()
         }
-        throw BackupException.Unsupported("No Proton Pass data entry")
+
+    fun isDataName(name: String): Boolean {
+        val file = name.removePrefix("Proton Pass/")
+        return file == "data.json" || file == "data.pgp"
+    }
+
+    fun content(name: String, bytes: ByteArray): Content =
+        if (name.endsWith("data.json")) Content.Json(bytes) else Content.Encrypted(bytes)
+
+    private fun readContent(zip: ZipInputStream): Content {
+        while (true) {
+            val entry =
+                zip.nextEntry ?: throw BackupException.Unsupported("No Proton Pass data entry")
+            if (!entry.isDirectory && isDataName(entry.name)) {
+                return content(entry.name, BackupInput.readBytes(zip))
+            }
+        }
     }
 }

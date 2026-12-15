@@ -93,6 +93,7 @@ fun ExportPasswordDialog(onConfirm: (CharArray) -> Unit, onDismiss: () -> Unit) 
 @Composable
 fun ImportPasswordDialog(
     wrongPassword: Boolean,
+    proton: Boolean,
     onConfirm: (CharArray) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -102,8 +103,16 @@ fun ImportPasswordDialog(
     MochiDialog(
         visible = true,
         onDismissRequest = guard.onDismiss(onDismiss),
-        title = stringResource(R.string.backup_import_dialog_title),
-        message = stringResource(R.string.backup_import_dialog_message),
+        title =
+            stringResource(
+                if (proton) R.string.proton_import_dialog_title
+                else R.string.backup_import_dialog_title
+            ),
+        message =
+            stringResource(
+                if (proton) R.string.proton_import_dialog_message
+                else R.string.backup_import_dialog_message
+            ),
         actions =
             persistentListOf(
                 guard.action(stringResource(R.string.button_cancel), Cancel, onClick = onDismiss),

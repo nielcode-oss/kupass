@@ -15,7 +15,7 @@ object GooglePasswordCsv {
     /** Validates the entire file before returning any entries for insertion. */
     fun decode(content: String): Result {
         val reader = csvReader(content)
-        val rawHeader = reader.nextRow() ?: throw BackupException.InvalidCsv()
+        val rawHeader = reader.nextRow().orEmpty()
         if (ProtonPassCsv.isHeader(rawHeader)) return ProtonPassCsv.decode(rawHeader, reader)
         val header = rawHeader.map(::canonicalColumnName)
         if (!isValidHeader(header)) throw BackupException.InvalidCsv()

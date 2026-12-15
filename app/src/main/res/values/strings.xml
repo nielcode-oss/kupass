@@ -16,7 +16,7 @@
     <string name="data_export_title">Export</string>
     <string name="data_import_title">Import</string>
     <string name="data_export_subtitle">Password-protected .kupass backup</string>
-    <string name="data_import_subtitle">Kupass backup or Google Password Manager CSV</string>
+    <string name="data_import_subtitle">Kupass backup, Google Password Manager, or Proton Pass</string>
 
     <string name="url_label">URL</string>
     <string name="notes_label">Notes</string>
@@ -63,6 +63,8 @@
     <string name="backup_password_mismatch">Passwords do not match</string>
     <string name="backup_import_dialog_title">Enter backup password</string>
     <string name="backup_import_dialog_message">This backup is encrypted. Enter the password you chose when exporting it.</string>
+    <string name="proton_import_dialog_title">Enter Proton Pass passphrase</string>
+    <string name="proton_import_dialog_message">This Proton Pass export is encrypted. Enter the passphrase you set when exporting it.</string>
     <string name="backup_wrong_password">Wrong password or damaged file</string>
     <string name="backup_working">Please wait…</string>
     <string name="backup_import_working">Importing passwords</string>

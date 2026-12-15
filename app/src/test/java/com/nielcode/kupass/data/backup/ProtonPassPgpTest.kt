@@ -1,5 +1,9 @@
 package com.nielcode.kupass.data.backup
 
+import com.nielcode.kupass.data.backup.PgpFixtureMode.AEAD
+import com.nielcode.kupass.data.backup.PgpFixtureMode.MDC
+import com.nielcode.kupass.data.backup.PgpFixtureMode.MDC_WITH_WRAPPED_KEY
+import com.nielcode.kupass.data.backup.PgpFixtureMode.UNPROTECTED
 import java.io.ByteArrayOutputStream
 import java.io.OutputStream
 import java.util.Date
@@ -36,7 +40,7 @@ class ProtonPassPgpTest {
 
     @Test
     fun `SEIPDv2 AEAD message decrypts`() {
-        val armored = protonPgpFixture(payload, password, aead = true)
+        val armored = protonPgpFixture(payload, password, AEAD)
 
         assertArrayEquals(payload, ProtonPassPgp.decrypt(armored, password))
     }
@@ -50,8 +54,8 @@ class ProtonPassPgpTest {
 
     @Test
     fun `wrong passphrase throws WrongPassword`() {
-        for (aead in listOf(false, true)) {
-            val armored = protonPgpFixture(payload, password, aead = aead)
+        for (mode in listOf(MDC, AEAD)) {
+            val armored = protonPgpFixture(payload, password, mode)
             assertThrows(BackupException.WrongPassword::class.java) {
                 ProtonPassPgp.decrypt(armored, "incorrect".toCharArray())
             }
@@ -60,7 +64,7 @@ class ProtonPassPgpTest {
 
     @Test
     fun `wrong passphrase for an encrypted v4 session key throws WrongPassword`() {
-        val armored = protonPgpFixture(payload, password, encryptedSessionKey = true)
+        val armored = protonPgpFixture(payload, password, MDC_WITH_WRAPPED_KEY)
 
         assertThrows(BackupException.WrongPassword::class.java) {
             ProtonPassPgp.decrypt(armored, "incorrect".toCharArray())
@@ -69,8 +73,8 @@ class ProtonPassPgpTest {
 
     @Test
     fun `tampered ciphertext is Malformed`() {
-        for (aead in listOf(false, true)) {
-            val raw = dearmor(protonPgpFixture(payload, password, aead = aead))
+        for (mode in listOf(MDC, AEAD)) {
+            val raw = dearmor(protonPgpFixture(payload, password, mode))
             val index = raw.lastIndex - 3
             raw[index] = (raw[index].toInt() xor 1).toByte()
 
@@ -82,7 +86,7 @@ class ProtonPassPgpTest {
 
     @Test
     fun `truncated AEAD ciphertext is Malformed`() {
-        val raw = dearmor(protonPgpFixture(payload, password, aead = true))
+        val raw = dearmor(protonPgpFixture(payload, password, AEAD))
 
         assertThrows(BackupException.Malformed::class.java) {
             ProtonPassPgp.decrypt(armor(raw.copyOf(raw.size - 1)), password)
@@ -91,7 +95,7 @@ class ProtonPassPgpTest {
 
     @Test
     fun `message without integrity protection is Malformed`() {
-        val armored = protonPgpFixture(payload, password, integrity = false)
+        val armored = protonPgpFixture(payload, password, UNPROTECTED)
 
         assertThrows(BackupException.Malformed::class.java) {
             ProtonPassPgp.decrypt(armored, password)
@@ -119,20 +123,25 @@ class ProtonPassPgpTest {
         PGPUtil.getDecoderStream(bytes.inputStream()).use { it.readBytes() }
 }
 
+internal enum class PgpFixtureMode {
+    MDC,
+    MDC_WITH_WRAPPED_KEY,
+    AEAD,
+    UNPROTECTED,
+}
+
 internal fun protonPgpFixture(
     bytes: ByteArray,
     passphrase: CharArray,
-    aead: Boolean = false,
+    mode: PgpFixtureMode = MDC,
     compressed: Boolean = false,
-    integrity: Boolean = true,
-    encryptedSessionKey: Boolean = aead,
 ): ByteArray {
     val builder =
         BcPGPDataEncryptorBuilder(SymmetricKeyAlgorithmTags.AES_256)
-            .setWithIntegrityPacket(integrity)
-    if (aead) builder.setWithAEAD(AEADAlgorithmTags.OCB, 6).setUseV6AEAD()
+            .setWithIntegrityPacket(mode != UNPROTECTED)
+    if (mode == AEAD) builder.setWithAEAD(AEADAlgorithmTags.OCB, 6).setUseV6AEAD()
     val encryption = PGPEncryptedDataGenerator(builder)
-    encryption.setForceSessionKey(encryptedSessionKey)
+    encryption.setForceSessionKey(mode == AEAD || mode == MDC_WITH_WRAPPED_KEY)
     val digest = BcPGPDigestCalculatorProvider().get(HashAlgorithmTags.SHA256)
     encryption.addMethod(BcPBEKeyEncryptionMethodGenerator(passphrase, digest, 0xFF))
     val output = ByteArrayOutputStream()

@@ -11,12 +11,16 @@ import com.nielcode.kupass.data.backup.BackupCodec
 import com.nielcode.kupass.data.backup.BackupException
 import com.nielcode.kupass.data.backup.BackupInput
 import com.nielcode.kupass.data.backup.GooglePasswordCsv
+import com.nielcode.kupass.data.backup.ProtonPassArchive
+import com.nielcode.kupass.data.backup.ProtonPassJson
+import com.nielcode.kupass.data.backup.ProtonPassPgp
 import com.nielcode.kupass.data.repository.PasswordRepository
 import com.nielcode.kupass.di.appContainer
 import com.nielcode.kupass.security.EntryAuthenticationViewModel
 import com.nielcode.kupass.security.ExportConsent
 import com.nielcode.kupass.ui.screens.VaultEvent
 import com.nielcode.kupass.ui.screens.recoverable
+import java.io.BufferedInputStream
 import java.io.IOException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineStart
@@ -173,21 +177,7 @@ class BackupViewModel(
             viewModelScope
                 .launch(start = CoroutineStart.UNDISPATCHED) {
                     try {
-                        val content = recoverable {
-                            withContext(ioDispatcher) {
-                                val stream =
-                                    contentResolver.openInputStream(uri)
-                                        ?: throw IOException("No input stream")
-                                stream.use(BackupInput::read)
-                            }
-                        }
-                        when {
-                            content == null -> _events.send(VaultEvent.ImportReadFailed)
-                            withContext(cpuDispatcher) {
-                                BackupCodec.isPasswordProtected(content)
-                            } -> _importPrompt.value = ImportPrompt(content)
-                            else -> decodeAndInsert(content, password = null)
-                        }
+                        importFromFile(uri)
                     } catch (e: BackupException) {
                         _events.send(e.toEvent())
                     } finally {
@@ -200,7 +190,55 @@ class BackupViewModel(
                 .takeIf { it.isActive }
     }
 
-    /** Password entered for the pending encrypted backup. */
+    private suspend fun importFromFile(uri: Uri) {
+        var archive: ProtonPassArchive.Content? = null
+        try {
+            val text = recoverable {
+                withContext(ioDispatcher) {
+                    val open = {
+                        contentResolver.openInputStream(uri) ?: throw IOException("No input stream")
+                    }
+                    BufferedInputStream(open()).use {
+                        if (BackupInput.isZip(it)) {
+                            archive = ProtonPassArchive.read(it, open)
+                            ""
+                        } else BackupInput.read(it)
+                    }
+                }
+            }
+            if (text == null) {
+                _events.send(VaultEvent.ImportReadFailed)
+                return
+            }
+            when (val content = archive) {
+                is ProtonPassArchive.Content.Json ->
+                    decodeAndInsert {
+                        archive = null
+                        decodeProtonJson(content.bytes)
+                    }
+                is ProtonPassArchive.Content.Encrypted -> {
+                    _importPrompt.value = ImportPrompt(ImportSource.ProtonPgp(content.armored))
+                    archive = null
+                }
+                null -> {
+                    if (withContext(cpuDispatcher) { BackupCodec.isPasswordProtected(text) }) {
+                        _importPrompt.value = ImportPrompt(ImportSource.KupassBackup(text))
+                    } else {
+                        decodeAndInsert { decodeText(text, password = null) }
+                    }
+                }
+            }
+        } finally {
+            // Keep ownership here until the passphrase prompt takes the encrypted bytes.
+            when (val content = archive) {
+                is ProtonPassArchive.Content.Json -> content.bytes.fill(0)
+                is ProtonPassArchive.Content.Encrypted -> content.armored.fill(0)
+                null -> Unit
+            }
+        }
+    }
+
+    /** Password or passphrase entered for the pending encrypted import. */
     fun submitImportPassword(password: CharArray) {
         val prompt = _importPrompt.value
         if (prompt == null || _backupBusy.value) {
@@ -213,7 +251,15 @@ class BackupViewModel(
             viewModelScope
                 .launch(start = CoroutineStart.UNDISPATCHED) {
                     try {
-                        decodeAndInsert(prompt.content, password)
+                        decodeAndInsert {
+                            when (val source = prompt.source) {
+                                is ImportSource.KupassBackup -> decodeText(source.content, password)
+                                is ImportSource.ProtonPgp ->
+                                    decodeProtonJson(
+                                        ProtonPassPgp.decrypt(source.armored, password)
+                                    )
+                            }
+                        }
                     } finally {
                         password.fill('\u0000')
                         _progress.value = null
@@ -226,18 +272,13 @@ class BackupViewModel(
     }
 
     fun cancelImport() {
-        _importPrompt.value = null
         importJob?.cancel()
+        _importPrompt.clearImportPrompt()
     }
 
-    private suspend fun decodeAndInsert(content: String, password: CharArray?) {
+    private suspend fun decodeAndInsert(decode: () -> GooglePasswordCsv.Result) {
         try {
-            val decoded =
-                withContext(cpuDispatcher) {
-                    if (content.firstOrNull { !it.isWhitespace() } in listOf('[', '{')) {
-                        GooglePasswordCsv.Result(BackupCodec.decode(content, password), skipped = 0)
-                    } else GooglePasswordCsv.decode(content)
-                }
+            val decoded = withContext(cpuDispatcher) { decode() }
             val result = recoverable {
                 val inserted =
                     repository.importPasswords(decoded.entries) { current, total ->
@@ -245,7 +286,7 @@ class BackupViewModel(
                     }
                 inserted.copy(skipped = inserted.skipped + decoded.skipped)
             }
-            _importPrompt.value = null
+            _importPrompt.clearImportPrompt()
             _events.send(
                 result?.let {
                     VaultEvent.ImportSucceeded(imported = it.imported, skipped = it.skipped)
@@ -255,27 +296,29 @@ class BackupViewModel(
             // Keep the prompt open so the user can retry.
             _importPrompt.value = _importPrompt.value?.copy(wrongPassword = true)
         } catch (e: BackupException) {
-            _importPrompt.value = null
+            _importPrompt.clearImportPrompt()
             _events.send(e.toEvent())
         }
     }
-
-    private fun BackupException.toEvent(): VaultEvent =
-        when (this) {
-            is BackupException.ForeignDevice -> VaultEvent.BackupFromOtherDevice
-            is BackupException.Unsupported -> VaultEvent.BackupUnsupported
-            is BackupException.TooLarge -> VaultEvent.ImportTooLarge
-            is BackupException.InvalidCsv -> VaultEvent.CsvImportFailed
-            else -> VaultEvent.ImportFailed
-        }
 
     override fun onCleared() {
         cancelExport()
         cancelImport()
     }
 
-    /** An encrypted backup waiting for its password. [content] is still ciphertext. */
-    data class ImportPrompt(val content: String, val wrongPassword: Boolean = false)
+    /** An encrypted import waiting for its password or passphrase. */
+    data class ImportPrompt(val source: ImportSource, val wrongPassword: Boolean = false) {
+        val proton: Boolean
+            get() = source is ImportSource.ProtonPgp
+    }
+
+    sealed interface ImportSource {
+        data class KupassBackup(val content: String) : ImportSource {
+            override fun toString(): String = "KupassBackup"
+        }
+
+        class ProtonPgp(val armored: ByteArray) : ImportSource
+    }
 
     /** Progress of an ongoing import operation. */
     data class BackupProgress(val current: Int, val total: Int)
@@ -302,3 +345,30 @@ class BackupViewModel(
             }
     }
 }
+
+private fun MutableStateFlow<BackupViewModel.ImportPrompt?>.clearImportPrompt() {
+    val source = value?.source
+    value = null
+    if (source is BackupViewModel.ImportSource.ProtonPgp) source.armored.fill(0)
+}
+
+private fun decodeText(content: String, password: CharArray?): GooglePasswordCsv.Result =
+    if (content.firstOrNull { !it.isWhitespace() } in listOf('[', '{')) {
+        GooglePasswordCsv.Result(BackupCodec.decode(content, password), skipped = 0)
+    } else GooglePasswordCsv.decode(content)
+
+private fun decodeProtonJson(bytes: ByteArray): GooglePasswordCsv.Result =
+    try {
+        ProtonPassJson.decode(BackupInput.utf8(bytes))
+    } finally {
+        bytes.fill(0)
+    }
+
+private fun BackupException.toEvent(): VaultEvent =
+    when (this) {
+        is BackupException.ForeignDevice -> VaultEvent.BackupFromOtherDevice
+        is BackupException.Unsupported -> VaultEvent.BackupUnsupported
+        is BackupException.TooLarge -> VaultEvent.ImportTooLarge
+        is BackupException.InvalidCsv -> VaultEvent.CsvImportFailed
+        else -> VaultEvent.ImportFailed
+    }

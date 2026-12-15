@@ -61,9 +61,11 @@ internal object ProtonPassPgp {
         var verified = false
         try {
             // Reaching the end of the encrypted stream authenticates the final AEAD tag.
-            if (decompressed != null && decompressed.read() != -1) throw BackupException.Malformed()
-            if (stream.read() != -1) throw BackupException.Malformed()
-            if (!encrypted.isAEAD && !encrypted.verify()) throw BackupException.Malformed()
+            val trailingData =
+                (decompressed != null && decompressed.read() != -1) || stream.read() != -1
+            if (trailingData || (!encrypted.isAEAD && !encrypted.verify())) {
+                throw BackupException.Malformed()
+            }
             verified = true
             return plaintext
         } finally {
