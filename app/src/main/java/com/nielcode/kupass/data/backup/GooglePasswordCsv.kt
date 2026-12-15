@@ -15,7 +15,10 @@ object GooglePasswordCsv {
     /** Validates the entire file before returning any entries for insertion. */
     fun decode(content: String): Result {
         val reader = csvReader(content)
-        val header = readHeader(reader)
+        val rawHeader = reader.nextRow() ?: throw BackupException.InvalidCsv()
+        if (ProtonPassCsv.isHeader(rawHeader)) return ProtonPassCsv.decode(rawHeader, reader)
+        val header = rawHeader.map(::canonicalColumnName)
+        if (!isValidHeader(header)) throw BackupException.InvalidCsv()
         val columns = header.withIndex().associate { it.value to it.index }
         val entries = mutableListOf<PasswordEntity>()
         var rows = 0
@@ -48,13 +51,6 @@ object GooglePasswordCsv {
             password = columns["password"]?.let { cells.getOrNull(it) }.orEmpty(),
             notes = columns["note"]?.let { cells.getOrNull(it) }.orEmpty(),
         )
-    }
-
-    private fun readHeader(reader: CsvReader): List<String> {
-        val rawHeader = reader.nextRow() ?: throw BackupException.InvalidCsv()
-        val header = rawHeader.map(::canonicalColumnName)
-        if (!isValidHeader(header)) throw BackupException.InvalidCsv()
-        return header
     }
 
     private fun isValidHeader(header: List<String>): Boolean {
@@ -188,7 +184,7 @@ object GooglePasswordCsv {
 /**
  * Quoted fields preserve every character; only record separators and header names are normalized.
  */
-private class CsvReader(private val content: String, private val delimiter: Char) {
+internal class CsvReader(private val content: String, private val delimiter: Char) {
     private var position = 0
 
     fun nextRow(): List<String>? {
