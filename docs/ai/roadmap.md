@@ -4,13 +4,14 @@
 >
 > Each item ID (e.g. `EN-06`) is meant to become one GitHub issue and one branch (`feat/…`, `fix/…`, `chore/…`). Update the checkboxes and IDs here as issues are created and merged.
 
-## 0. Progress (updated 2026-11-15)
+## 0. Progress (updated 2026-12-16)
 
+- **Released:** stable `v3.1.0` on 2026-12-05. Before it came `v3.1.0-beta.1` (2026-11-11, the first prerelease built and signed by CI with the release key), `beta.2` (2026-11-12), and `beta.3` (2026-12-04).
+- **Next:** Danil hasn't picked the work after `3.1.0` yet. Still open: UX-12 to UX-19 under Epic E4, the autofill device QA (EN-7.2c), the rest of S-7.1, EN-5.2, Room 3 (held until after `3.1.0`), and issue #84 (import from Proton Pass).
 - **M3 Features in progress:** F-7.2 Autofill v1 merged to `master` in PR #34 (2026-11-08), on top of the core-module split from PR #32. S-7.1 Password Generator partly done (cryptographically secure generator, accidental overwrite protection, lookalike character exclusion setting; open: custom length slider modal & strength meter).
 - **M1 Trustworthy Vault: done**, merged to `master` in PR #2: EN-00, EN-01, EN-03, EN-06 (+EN-06b), F-2.1, EN-04, S-3.1, S-3.2, EN-07, EN-05, S-2.4, S-2.5, S-3.3, plus a security-review fix for the app lock.
-- **M0 Foundation: done.** EN-02 (Spotless/ktfmt + detekt with Compose rules, 0 findings, enforced in CI) is on `build/format-and-static-analysis`.
-- **Released:** `v3.1.0-beta.1` (2026-11-11), the first prerelease built and signed by CI with the release key, and `v3.1.0-beta.2` (2026-11-12).
-- **Next (Danil, 2026-11-13):** UI/UX polish (the list under Epic E4), then the stable `3.1.0`, ideally without a `beta.3`. The autofill device QA (EN-7.2c) must pass before it, and its release notes tell `v2.0.0` users to move over by hand (decided 2026-11-16, CONCERNS §1). Room 3 waits until after `3.1.0`. The independent review of `:feature:autofill` ran on 2026-11-10 and all its findings are fixed.
+- **M0 Foundation: done.** EN-02 (Spotless/ktfmt + detekt with Compose rules, 0 findings, enforced in CI) came from `build/format-and-static-analysis`.
+- The independent review of `:feature:autofill` ran on 2026-11-10 and all its findings are fixed.
 
 ## 1. Overview
 
@@ -135,31 +136,31 @@ Confirmed decision, revised 2026-10-11: public launch/list/search/tabs/create; f
 
 Danil will send reference images for the redesign items, and the list may grow.
 
-| ID    | Item                                                                                             | Status                                       |
-| ----- | ------------------------------------------------------------------------------------------------ | -------------------------------------------- |
-| UX-01 | Data page: swiping stopped working after a vertical drag, and the page did not stretch           | ✅ Done 2026-11-13 (PR #55)                  |
-| UX-02 | MIUI: a light bar behind gesture navigation in the light theme                                   | ✅ Done 2026-11-13 (PR #55)                  |
-| UX-03 | MIUI 14: the system font instead of Kupass's fonts                                               | ✅ Done 2026-11-13 (PR #55)                  |
-| UX-04 | Settings: remove the Developer entry                                                             | ✅ Done 2026-11-14 (PR #56)                  |
-| UX-05 | Settings: the Kupass entry opens the official website instead of GitHub                          | ✅ Done 2026-11-15 (PR #56)                  |
-| UX-06 | Settings: Check for updates checks on tap; the automatic check always runs, at most once an hour | ✅ Done 2026-11-14 (PR #56)                  |
-| UX-07 | Settings: on/off settings are switches                                                           | ✅ Done 2026-11-14 (PR #56)                  |
-| UX-08 | Settings: dynamic colors apply without a restart                                                 | ✅ Done 2026-11-14 (PR #56)                  |
-| UX-09 | App icon like the splash icon                                                                    | ✅ Done 2026-11-15 on `feat/splash-and-icon` |
-| UX-10 | Animated splash icon                                                                             | ✅ Done 2026-11-15 on `feat/splash-and-icon` |
-| UX-11 | Splash background follows the app background, with or without dynamic colors                     | ✅ Done 2026-11-15 on `feat/splash-and-icon` |
-| UX-12 | Top and bottom content gradient with blur (blur on Android 12 and later only)                    | Open                                         |
-| UX-13 | Undo snackbar after deleting a password (S-4.1)                                                  | Open                                         |
-| UX-14 | Bottom navigation: a thin but wide shadow                                                        | Open                                         |
-| UX-15 | A smoother show/hide animation for the add button                                                | Open                                         |
-| UX-16 | Grouping: subdomains such as `member.domain.com` and `admin.domain.com` join `domain.com`        | Open                                         |
-| UX-17 | Grouping: group and ungroup accounts by long-press (needs a Room migration and a design)         | Open                                         |
-| UX-18 | Redesign: text fields, the editor app bar, dialogs, and empty and other states                   | Waiting for reference images                 |
-| UX-19 | Autofill: the account picker as a dialog, and a redesigned Kupass button                         | Waiting for reference images                 |
-| UX-20 | New color palette from Danil: `#0C6A4B` `#4E6F63` `#AFC7BD` `#F7F4ED` `#2F3D3A`, light and dark  | ✅ Done 2026-11-16 on `feat/palette`         |
-| UX-21 | Try the mochi-compose components on the Settings screen before deciding on a full move           | ✅ Kept 2026-12-02 on `spike/mochi-settings` |
-| UX-22 | Move every screen to mochi-compose (title bars, fields, dialogs, tab bar, autofill list)         | Built 2026-12-03 on `feat/mochi-ui`          |
-| UX-23 | Brand guidelines in the app: icon and splash key, `#004D25` palette, `DESIGN.md`                 | Built 2026-12-05 on `feat/brand-refresh`     |
+| ID    | Item                                                                                             | Status                       |
+| ----- | ------------------------------------------------------------------------------------------------ | ---------------------------- |
+| UX-01 | Data page: swiping stopped working after a vertical drag, and the page did not stretch           | ✅ Done 2026-11-13 (PR #55)  |
+| UX-02 | MIUI: a light bar behind gesture navigation in the light theme                                   | ✅ Done 2026-11-13 (PR #55)  |
+| UX-03 | MIUI 14: the system font instead of Kupass's fonts                                               | ✅ Done 2026-11-13 (PR #55)  |
+| UX-04 | Settings: remove the Developer entry                                                             | ✅ Done 2026-11-14 (PR #56)  |
+| UX-05 | Settings: the Kupass entry opens the official website instead of GitHub                          | ✅ Done 2026-11-15 (PR #56)  |
+| UX-06 | Settings: Check for updates checks on tap; the automatic check always runs, at most once an hour | ✅ Done 2026-11-14 (PR #56)  |
+| UX-07 | Settings: on/off settings are switches                                                           | ✅ Done 2026-11-14 (PR #56)  |
+| UX-08 | Settings: dynamic colors apply without a restart                                                 | ✅ Done 2026-11-14 (PR #56)  |
+| UX-09 | App icon like the splash icon                                                                    | ✅ Done 2026-11-15 (PR #57)  |
+| UX-10 | Animated splash icon                                                                             | ✅ Done 2026-11-15 (PR #57)  |
+| UX-11 | Splash background follows the app background, with or without dynamic colors                     | ✅ Done 2026-11-15 (PR #57)  |
+| UX-12 | Top and bottom content gradient with blur (blur on Android 12 and later only)                    | Open                         |
+| UX-13 | Undo snackbar after deleting a password (S-4.1)                                                  | Open                         |
+| UX-14 | Bottom navigation: a thin but wide shadow                                                        | Open                         |
+| UX-15 | A smoother show/hide animation for the add button                                                | Open                         |
+| UX-16 | Grouping: subdomains such as `member.domain.com` and `admin.domain.com` join `domain.com`        | Open                         |
+| UX-17 | Grouping: group and ungroup accounts by long-press (needs a Room migration and a design)         | Open                         |
+| UX-18 | Redesign: text fields, the editor app bar, dialogs, and empty and other states                   | Waiting for reference images |
+| UX-19 | Autofill: the account picker as a dialog, and a redesigned Kupass button                         | Waiting for reference images |
+| UX-20 | New color palette from Danil: `#0C6A4B` `#4E6F63` `#AFC7BD` `#F7F4ED` `#2F3D3A`, light and dark  | ✅ Done 2026-12-03 (PR #68)  |
+| UX-21 | Try the mochi-compose components on the Settings screen before deciding on a full move           | ✅ Kept 2026-12-03 (PR #68)  |
+| UX-22 | Move every screen to mochi-compose (title bars, fields, dialogs, tab bar, autofill list)         | ✅ Done 2026-12-04 (PR #71)  |
+| UX-23 | Brand guidelines in the app: icon and splash key, `#004D25` palette, `DESIGN.md`                 | ✅ Done 2026-12-05 (PR #78)  |
 
 ### Epic E5: Lightweight & Fast (M2, size S)
 

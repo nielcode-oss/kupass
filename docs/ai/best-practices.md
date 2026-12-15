@@ -1,6 +1,6 @@
 # Best Practices
 
-Engineering guidelines for Kupass. When an API detail matters, confirm it against current docs via context7. Versions here are recent (Kotlin 2.4, AGP 9.x, Compose BOM 2026.06).
+Engineering guidelines for Kupass. When an API detail matters, confirm it against current docs via context7. Versions here are recent (Kotlin 2.5, AGP 9.x, Compose BOM 2026.12).
 
 ## Security (highest priority)
 
