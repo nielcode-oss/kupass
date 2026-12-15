@@ -24,6 +24,7 @@
 | `lifecycle-runtime-ktx`, `lifecycle-viewmodel-compose`, `lifecycle-viewmodel-navigation3` | 2.11.0                       | `ViewModel` + `viewModelFactory`, `viewModelScope`, `viewModel(factory = …)`; ViewModels scoped to a back stack entry | `ui/screens/*/*ViewModel.kt`, `MainAppScreen.kt`     |
 | Room (`runtime`, `ktx`, `compiler` via KSP 2.3.15)                                        | 2.8.5                        | Local DB `kupass_database`                                                                                            | `data/local/db/*`                                    |
 | `kotlinx-serialization-json` (+ Kotlin serialization plugin 2.5.0)                        | 1.13.0                       | Backup JSON format and nav routes                                                                                     | `BackupCodec.kt`                                     |
+| Bouncy Castle `bcpg-jdk18on` with `bcprov` and `bcutil`                                   | 1.87                         | Lightweight OpenPGP decryption for Proton Pass exports                                                                | `ProtonPassPgp.kt`                                   |
 | `core-ktx`                                                                                | 1.19.1                       | `toUri()` and other extensions                                                                                        | `Util.kt`                                            |
 | `core-splashscreen`                                                                       | 1.2.0                        | `installSplashScreen()`                                                                                               | `MainActivity.kt`                                    |
 | `play-services-oss-licenses` (+ `oss-licenses` plugin 0.13.0)                             | 17.5.3                       | `OssLicensesMenuActivity`                                                                                             | `SettingsScreen.kt`                                  |
@@ -36,6 +37,8 @@
 | `lifecycle-runtime-compose`                                                               | 2.11.0                       | `collectAsStateWithLifecycle`                                                                                         | `ui/screens/**`                                      |
 
 Bundled assets that affect APK size: `core/designsystem/src/main/res/font/googlesansflex.ttf` (236 KB, instanced from the ~3.9 MB variable font to opsz 18 / wght 400–700 with fonttools `varLib.instancer`) and `core/designsystem/src/main/res/font/heming.ttf` (~30 KB), referenced in `ui/theme/Type.kt`.
+
+The Proton Pass import, Bouncy Castle included, grew the R8 release APK by 214,438 bytes (about 209 KiB, +5.3%): from 4,008,768 bytes on `master` at `88b5264` to 4,223,206 bytes, measured on 2026-12-16.
 
 ## 3) Development Toolchain
 

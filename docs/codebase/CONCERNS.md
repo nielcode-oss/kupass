@@ -66,6 +66,10 @@ The UI/import revision replaces accordion headers with regular badged rows and a
 
 ## 5) Fragile/High-Churn Areas
 
+Proton Pass owns its CSV header, ZIP entry names, JSON fields, and OpenPGP settings. A format change can make an export fail or leave fields unmapped. Keep the legacy and current format fixtures and check fresh CSV, JSON ZIP, and PGP ZIP exports when updating the importer or Bouncy Castle.
+
+Two gaps showed up when testing real Proton Pass 1.45.0 exports on 2026-12-16. The CSV has no item state, so a trashed login comes in as a normal entry; JSON and PGP ZIPs skip it. Wi-Fi notes also get `Security: 0`, because Proton stores the security type as a raw number. [ASK USER] Should Kupass map that number to a name or drop the line?
+
 | Area                                                   | Why fragile                                                                                                                   | Safe change strategy                                                                                                                                                                                                                        |
 | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `security/CryptoManager.kt`                            | Security-critical, has a test-only key path                                                                                   | Change only with tests. Never break decryption of existing data. Version the format                                                                                                                                                         |

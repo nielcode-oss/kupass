@@ -59,6 +59,9 @@ android {
         buildConfigField("String", "FAVGET_API_KEY", "\"$favgetKey\"")
     }
 
+    // The three Bouncy Castle JARs include the same license.
+    packaging.resources.pickFirsts.add("META-INF/LICENSE.md")
+
     signingConfigs {
         getByName("debug") {}
 
@@ -145,6 +148,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.navigation3)
     implementation(libs.androidx.navigation3.runtime)
     implementation(libs.androidx.navigation3.ui)
+    implementation(libs.bouncycastle.bcpg)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.material)
     implementation(libs.mochi.compose)

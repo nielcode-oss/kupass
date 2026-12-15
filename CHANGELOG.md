@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Import Proton Pass CSV and ZIP exports from Data, including passphrase-protected ZIPs. Kupass imports logins, secure notes, and Wi-Fi entries and reports skipped items.
+- Data › Import lists Detect automatically, Kupass backup, Google Password Manager, and Proton Pass. Each source option refuses a file of another format.
+
 ## [3.1.0] - 2026-12-05
 
 ### Security

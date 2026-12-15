@@ -5,6 +5,8 @@ import android.database.SQLException
 import android.net.Uri
 import androidx.lifecycle.ViewModelStore
 import com.nielcode.kupass.data.backup.BackupCodec
+import com.nielcode.kupass.data.backup.PgpFixtureMode.AEAD
+import com.nielcode.kupass.data.backup.protonPgpFixture
 import com.nielcode.kupass.data.local.db.PasswordDao
 import com.nielcode.kupass.data.local.db.PasswordEntity
 import com.nielcode.kupass.data.repository.PasswordRepository
@@ -15,9 +17,12 @@ import com.nielcode.kupass.security.EntryAuthenticationViewModel.Action
 import com.nielcode.kupass.testing.FakePasswordDao
 import com.nielcode.kupass.testing.MainDispatcherRule
 import com.nielcode.kupass.ui.screens.VaultEvent
+import com.nielcode.kupass.ui.screens.data.BackupViewModel.ImportFormat
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.IOException
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 import javax.crypto.KeyGenerator
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -152,6 +157,185 @@ class BackupViewModelTest {
     }
 
     @Test
+    fun `Proton JSON ZIP imports without a prompt and reports skipped items`() = runTest {
+        val input = registerProtonZip("data.json", protonJson())
+        val vm = viewModel()
+
+        vm.importPasswords(INPUT)
+        advanceUntilIdle()
+
+        assertEquals(VaultEvent.ImportSucceeded(1, 1), vm.events.first())
+        assertTrue(input.closed)
+        assertNull(vm.importPrompt.value)
+        assertEquals("Proton example", repository.getAllPasswords().first().single().siteName)
+    }
+
+    @Test
+    fun `Proton PGP ZIP opens the Proton prompt`() = runTest {
+        val armored = protonPgpFixture(protonJson(), PASSWORD.toCharArray())
+        val input = registerProtonZip("data.pgp", armored)
+        val vm = viewModel()
+
+        vm.importPasswords(INPUT)
+        advanceUntilIdle()
+
+        val prompt = requireNotNull(vm.importPrompt.value)
+        assertTrue(prompt.proton)
+        assertFalse(prompt.wrongPassword)
+        assertTrue(input.closed)
+        assertTrue(dao.stored.isEmpty())
+    }
+
+    @Test
+    fun `wrong Proton passphrase keeps the prompt open with wrongPassword`() = runTest {
+        val armored = protonPgpFixture(protonJson(), PASSWORD.toCharArray(), AEAD)
+        registerProtonZip("data.pgp", armored)
+        val vm = viewModel()
+        vm.importPasswords(INPUT)
+        advanceUntilIdle()
+
+        val wrong = "incorrect".toCharArray()
+        vm.submitImportPassword(wrong)
+        advanceUntilIdle()
+
+        val prompt = requireNotNull(vm.importPrompt.value)
+        assertTrue(prompt.proton)
+        assertTrue(prompt.wrongPassword)
+        assertTrue(wrong.all { it == '\u0000' })
+        assertTrue(dao.stored.isEmpty())
+    }
+
+    @Test
+    fun `right Proton passphrase imports and clears prompt bytes`() = runTest {
+        registerProtonZip("data.pgp", protonPgpFixture(protonJson(), PASSWORD.toCharArray()))
+        val vm = viewModel()
+        vm.importPasswords(INPUT)
+        advanceUntilIdle()
+        val source = vm.importPrompt.value?.source as BackupViewModel.ImportSource.ProtonPgp
+
+        val passphrase = PASSWORD.toCharArray()
+        vm.submitImportPassword(passphrase)
+        advanceUntilIdle()
+
+        assertEquals(VaultEvent.ImportSucceeded(1, 1), vm.events.first())
+        assertNull(vm.importPrompt.value)
+        assertTrue(source.armored.all { it == 0.toByte() })
+        assertTrue(passphrase.all { it == '\u0000' })
+    }
+
+    @Test
+    fun `cancel clears the Proton prompt and its bytes`() = runTest {
+        registerProtonZip("data.pgp", protonPgpFixture(protonJson(), PASSWORD.toCharArray()))
+        val vm = viewModel()
+        vm.importPasswords(INPUT)
+        advanceUntilIdle()
+        val source = vm.importPrompt.value?.source as BackupViewModel.ImportSource.ProtonPgp
+
+        vm.cancelImport()
+
+        assertNull(vm.importPrompt.value)
+        assertTrue(source.armored.all { it == 0.toByte() })
+        assertTrue(dao.stored.isEmpty())
+    }
+
+    @Test
+    fun `second import of the same Proton file imports zero`() = runTest {
+        val vm = viewModel()
+        repeat(2) { attempt ->
+            registerProtonZip("data.json", protonJson())
+            vm.importPasswords(INPUT)
+            advanceUntilIdle()
+
+            val expected =
+                if (attempt == 0) VaultEvent.ImportSucceeded(1, 1)
+                else VaultEvent.ImportSucceeded(0, 2)
+            assertEquals(expected, vm.events.first())
+        }
+        assertEquals(1, dao.stored.size)
+    }
+
+    @Test
+    fun `a specific import option refuses other formats before any prompt or write`() = runTest {
+        val kupassBackup =
+            BackupCodec.encode(listOf(entry()), PASSWORD.toCharArray(), iterations = ITERATIONS)
+        val cases =
+            listOf(
+                ImportFormat.Google to { registerProtonZip("data.json", protonJson()) },
+                ImportFormat.Kupass to
+                    {
+                        registerProtonZip(
+                            "data.pgp",
+                            protonPgpFixture(protonJson(), PASSWORD.toCharArray()),
+                        )
+                    },
+                ImportFormat.Kupass to { registerInput(CSV) },
+                ImportFormat.Proton to { registerInput(CSV) },
+                ImportFormat.Proton to { registerInput(kupassBackup) },
+                ImportFormat.Google to { registerInput(kupassBackup) },
+                ImportFormat.Google to { registerInput(PROTON_CSV) },
+            )
+        for ((format, register) in cases) {
+            val input = register()
+            val vm = viewModel()
+
+            vm.importPasswords(INPUT, format)
+            advanceUntilIdle()
+
+            assertEquals(VaultEvent.ImportWrongFormat(format), vm.events.first())
+            assertNull(vm.importPrompt.value)
+            assertTrue(input.closed)
+            assertFalse(vm.backupBusy.value)
+        }
+        assertTrue(dao.stored.isEmpty())
+    }
+
+    @Test
+    fun `each import option accepts its own format`() = runTest {
+        registerInput(CSV)
+        val vm = viewModel()
+        vm.importPasswords(INPUT, ImportFormat.Google)
+        advanceUntilIdle()
+        assertEquals(VaultEvent.ImportSucceeded(1, 0), vm.events.first())
+
+        registerInput(PROTON_CSV)
+        vm.importPasswords(INPUT, ImportFormat.Proton)
+        advanceUntilIdle()
+        assertEquals(VaultEvent.ImportSucceeded(1, 0), vm.events.first())
+
+        registerProtonZip("data.json", protonJson())
+        vm.importPasswords(INPUT, ImportFormat.Proton)
+        advanceUntilIdle()
+        assertEquals(VaultEvent.ImportSucceeded(1, 1), vm.events.first())
+
+        registerInput(BackupCodec.encode(listOf(entry()), PASSWORD.toCharArray(), ITERATIONS))
+        vm.importPasswords(INPUT, ImportFormat.Kupass)
+        advanceUntilIdle()
+        assertFalse(requireNotNull(vm.importPrompt.value).proton)
+    }
+
+    private fun registerProtonZip(name: String, payload: ByteArray): TrackingInput {
+        val archive = ByteArrayOutputStream()
+        ZipOutputStream(archive).use { zip ->
+            zip.putNextEntry(ZipEntry("Proton Pass/$name"))
+            zip.write(payload)
+            zip.closeEntry()
+        }
+        return TrackingInput(archive.toByteArray()).also {
+            shadowOf(resolver).registerInputStream(INPUT, it)
+        }
+    }
+
+    private fun protonJson(): ByteArray =
+        """
+        {"version":"1.30.0","vaults":{"s1":{"items":[
+          {"state":1,"data":{"type":"login","metadata":{"name":"Proton example"},"content":{"password":"fake"}}},
+          {"state":1,"data":{"type":"alias"}}
+        ]}}}
+        """
+            .trimIndent()
+            .toByteArray()
+
+    @Test
     fun `picker cancellation and rejected password submissions clear their arrays`() {
         val vm = viewModel(authentication = authorizedExport())
         val first = PASSWORD.toCharArray()
@@ -198,7 +382,12 @@ class BackupViewModelTest {
             vm.importPasswords(INPUT)
             advanceUntilIdle()
             assertTrue(input.closed)
-            assertEquals(backup, vm.importPrompt.value?.content)
+            val prompt = requireNotNull(vm.importPrompt.value)
+            assertFalse(prompt.proton)
+            assertEquals(
+                backup,
+                (prompt.source as BackupViewModel.ImportSource.KupassBackup).content,
+            )
             assertFalse(vm.backupBusy.value)
 
             val wrong = "wrong password".toCharArray()
@@ -536,5 +725,8 @@ class BackupViewModelTest {
         const val PASSWORD = "correct horse battery"
         const val ITERATIONS = 10_000
         const val CSV = "name,url,username,password,note\nSite,https://example.com,u, padded ,note"
+        const val PROTON_CSV =
+            "type,name,url,email,username,password,note,totp,vault\n" +
+                "login,Proton CSV,https://proton.example,,u,pw,,,Personal"
     }
 }

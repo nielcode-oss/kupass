@@ -1,5 +1,6 @@
 package com.nielcode.kupass.data.backup
 
+import java.io.BufferedInputStream
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.nio.ByteBuffer
@@ -10,8 +11,22 @@ import java.nio.charset.CodingErrorAction
 /** Bounded Unicode input: UTF-8 or BOM-marked UTF-16; malformed credentials are never replaced. */
 internal object BackupInput {
     const val MAX_BYTES = 32 * 1024 * 1024
+    private val zipSignature = byteArrayOf(0x50, 0x4B, 0x03, 0x04)
 
-    fun read(input: InputStream): String {
+    fun isZip(input: BufferedInputStream): Boolean {
+        input.mark(zipSignature.size)
+        return try {
+            zipSignature.all { input.read() == it.toInt() }
+        } finally {
+            input.reset()
+        }
+    }
+
+    fun read(input: InputStream): String = readBounded(input, WipeableBuffer::decode)
+
+    fun readBytes(input: InputStream): ByteArray = readBounded(input, WipeableBuffer::toByteArray)
+
+    private fun <T> readBounded(input: InputStream, finish: (WipeableBuffer) -> T): T {
         val out = WipeableBuffer()
         val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
         try {
@@ -21,7 +36,7 @@ internal object BackupInput {
                 requireSize(out.size() + read)
                 out.write(buffer, 0, read)
             }
-            return out.decode()
+            return finish(out)
         } finally {
             buffer.fill(0)
             out.clear()
@@ -47,6 +62,12 @@ internal object BackupInput {
         }
 
     private class WipeableBuffer : ByteArrayOutputStream() {
+        override fun write(bytes: ByteArray, offset: Int, length: Int) {
+            val previous = buf
+            super.write(bytes, offset, length)
+            if (buf !== previous) previous.fill(0)
+        }
+
         fun decode(): String {
             val charset =
                 when {

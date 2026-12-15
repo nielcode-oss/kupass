@@ -16,7 +16,14 @@
     <string name="data_export_title">Export</string>
     <string name="data_import_title">Import</string>
     <string name="data_export_subtitle">Password-protected .kupass backup</string>
-    <string name="data_import_subtitle">Kupass backup or Google Password Manager CSV</string>
+    <string name="data_import_auto_title">Detect automatically</string>
+    <string name="data_import_auto_subtitle">Kupass backup, Google Password Manager, or Proton Pass</string>
+    <string name="data_import_kupass_title">Kupass backup</string>
+    <string name="data_import_kupass_subtitle">.kupass file exported from Kupass</string>
+    <string name="data_import_google_title">Google Password Manager</string>
+    <string name="data_import_google_subtitle">CSV from Google or another password manager</string>
+    <string name="data_import_proton_title">Proton Pass</string>
+    <string name="data_import_proton_subtitle">CSV or ZIP from the Proton Pass web app or extension</string>
 
     <string name="url_label">URL</string>
     <string name="notes_label">Notes</string>
@@ -39,7 +46,6 @@
 
     <!-- Navigation Drawer -->
     <string name="nav_export">Export Password</string>
-    <string name="nav_import">Import Password</string>
     <string name="nav_home">Vault</string>
     <string name="nav_data">Data</string>
     <string name="nav_settings">Settings</string>
@@ -63,6 +69,8 @@
     <string name="backup_password_mismatch">Passwords do not match</string>
     <string name="backup_import_dialog_title">Enter backup password</string>
     <string name="backup_import_dialog_message">This backup is encrypted. Enter the password you chose when exporting it.</string>
+    <string name="proton_import_dialog_title">Enter Proton Pass passphrase</string>
+    <string name="proton_import_dialog_message">This Proton Pass export is encrypted. Enter the passphrase you set when exporting it.</string>
     <string name="backup_wrong_password">Wrong password or damaged file</string>
     <string name="backup_working">Please wait…</string>
     <string name="backup_import_working">Importing passwords</string>
@@ -79,7 +87,10 @@
     <string name="toast_success_delete">Success delete</string>
     <string name="toast_success_export">Success export</string>
     <string name="toast_failed_export">Failed export</string>
-    <string name="toast_failed_import">Could not read this file. Choose a Kupass backup or a Google Password Manager CSV.</string>
+    <string name="toast_failed_import">Could not read this file. Choose a Kupass backup, a Google Password Manager CSV, or a Proton Pass export.</string>
+    <string name="toast_import_not_kupass">This file is not a Kupass backup. Choose the matching import option or Detect automatically.</string>
+    <string name="toast_import_not_google">This file is not a Google Password Manager CSV. Choose the matching import option or Detect automatically.</string>
+    <string name="toast_import_not_proton">This file is not a Proton Pass export. Choose the matching import option or Detect automatically.</string>
     <string name="toast_import_read_failed">Could not open the selected file. Download it to this device and select it again.</string>
     <string name="toast_import_store_failed">Could not save the imported accounts. Existing accounts were not changed.</string>
     <string name="toast_failed_csv_import">Could not import this CSV. It needs at least a name, url, username, or password column.</string>
