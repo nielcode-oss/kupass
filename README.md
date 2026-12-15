@@ -32,7 +32,7 @@ Opening a saved account asks for your fingerprint, face, or screen lock. Passwor
 
 ### Take your vault to a new phone
 
-Export your whole vault as one file, locked with a password you choose, and restore it on any phone running Kupass. Moving from Google Password Manager? Export your passwords there and import the file into Kupass.
+Export your whole vault as one file, locked with a password you choose, and restore it on any phone running Kupass. Data › Import accepts Google Password Manager CSV and Proton Pass CSV or ZIP. For an encrypted Proton Pass ZIP, enter the passphrase you chose during export.
 
 ### Updates you can trust
 

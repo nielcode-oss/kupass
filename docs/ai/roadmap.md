@@ -7,7 +7,7 @@
 ## 0. Progress (updated 2026-12-16)
 
 - **Released:** stable `v3.1.0` on 2026-12-05. Before it came `v3.1.0-beta.1` (2026-11-11, the first prerelease built and signed by CI with the release key), `beta.2` (2026-11-12), and `beta.3` (2026-12-04).
-- **Next:** Danil hasn't picked the work after `3.1.0` yet. Still open: UX-12 to UX-19 under Epic E4, the autofill device QA (EN-7.2c), the rest of S-7.1, EN-5.2, Room 3 (held until after `3.1.0`), and issue #84 (import from Proton Pass).
+- **Next:** Danil hasn't picked the work after `3.1.0` yet. Still open: UX-12 to UX-19 under Epic E4, the autofill device QA (EN-7.2c), the rest of S-7.1, EN-5.2, Room 3 (held until after `3.1.0`), and issue #84 (import from Proton Pass), built on `feat/proton-pass-import` and waiting for its PR.
 - **M3 Features in progress:** F-7.2 Autofill v1 merged to `master` in PR #34 (2026-11-08), on top of the core-module split from PR #32. S-7.1 Password Generator partly done (cryptographically secure generator, accidental overwrite protection, lookalike character exclusion setting; open: custom length slider modal & strength meter).
 - **M1 Trustworthy Vault: done**, merged to `master` in PR #2: EN-00, EN-01, EN-03, EN-06 (+EN-06b), F-2.1, EN-04, S-3.1, S-3.2, EN-07, EN-05, S-2.4, S-2.5, S-3.3, plus a security-review fix for the app lock.
 - **M0 Foundation: done.** EN-02 (Spotless/ktfmt + detekt with Compose rules, 0 findings, enforced in CI) came from `build/format-and-static-analysis`.
