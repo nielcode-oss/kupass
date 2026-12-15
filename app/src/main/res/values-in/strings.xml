@@ -16,7 +16,14 @@
     <string name="data_export_title">Ekspor</string>
     <string name="data_import_title">Impor</string>
     <string name="data_export_subtitle">Cadangan .kupass yang dilindungi kata sandi</string>
-    <string name="data_import_subtitle">Cadangan Kupass, Google Password Manager, atau Proton Pass</string>
+    <string name="data_import_auto_title">Deteksi otomatis</string>
+    <string name="data_import_auto_subtitle">Cadangan Kupass, Google Password Manager, atau Proton Pass</string>
+    <string name="data_import_kupass_title">Cadangan Kupass</string>
+    <string name="data_import_kupass_subtitle">File .kupass yang diekspor dari Kupass</string>
+    <string name="data_import_google_title">Google Password Manager</string>
+    <string name="data_import_google_subtitle">CSV dari Google atau pengelola kata sandi lain</string>
+    <string name="data_import_proton_title">Proton Pass</string>
+    <string name="data_import_proton_subtitle">CSV atau ZIP dari web atau ekstensi Proton Pass</string>
 
     <string name="url_label">URL</string>
     <string name="notes_label">Catatan</string>
@@ -39,7 +46,6 @@
 
     <!-- Navigation Drawer -->
     <string name="nav_export">Ekspor Kata Sandi</string>
-    <string name="nav_import">Impor Kata Sandi</string>
     <string name="nav_home">Brankas</string>
     <string name="nav_data">Data</string>
     <string name="nav_settings">Pengaturan</string>
@@ -80,7 +86,10 @@
     <string name="toast_success_delete">Sukses menghapus</string>
     <string name="toast_success_export">Sukses ekspor</string>
     <string name="toast_failed_export">Gagal ekspor</string>
-    <string name="toast_failed_import">File gagal dibaca. Pilih cadangan Kupass atau CSV Google Password Manager.</string>
+    <string name="toast_failed_import">File gagal dibaca. Pilih cadangan Kupass, CSV Google Password Manager, atau ekspor Proton Pass.</string>
+    <string name="toast_import_not_kupass">File ini bukan cadangan Kupass. Pilih opsi impor yang sesuai atau Deteksi otomatis.</string>
+    <string name="toast_import_not_google">File ini bukan CSV Google Password Manager. Pilih opsi impor yang sesuai atau Deteksi otomatis.</string>
+    <string name="toast_import_not_proton">File ini bukan ekspor Proton Pass. Pilih opsi impor yang sesuai atau Deteksi otomatis.</string>
     <string name="toast_import_read_failed">File yang dipilih gagal dibuka. Unduh ke perangkat ini lalu pilih kembali.</string>
     <string name="toast_import_store_failed">Akun hasil impor gagal disimpan. Akun yang sudah ada tidak diubah.</string>
     <string name="toast_failed_csv_import">CSV gagal diimpor. Kolom name, url, username, atau password wajib ada.</string>

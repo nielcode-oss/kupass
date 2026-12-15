@@ -19,12 +19,14 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.Velocity
 import androidx.test.platform.app.InstrumentationRegistry
 import com.nielcode.kupass.ui.components.MainTab
+import com.nielcode.kupass.ui.screens.data.BackupViewModel.ImportFormat
 import com.nielcode.kupass.ui.screens.data.DataScreen
 import com.nielcode.kupass.ui.theme.KupassTheme
 import org.junit.Assert.assertEquals
@@ -54,14 +56,14 @@ class PagerInteractionTest {
     // The tab bar's mochi-icons read an ALPHA_8 bitmap, which legacy graphics can't.
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun `Data stretch gestures keep navigation visible and buttons usable`() {
-        var imports = 0
+        val imports = mutableListOf<ImportFormat>()
         compose.setContent {
             KupassTheme(dynamicColor = false) {
                 MainPager(onAddClick = {}, onTabChange = {}) { tab, padding ->
                     if (tab == MainTab.Data) {
                         DataScreen(
                             onExportClick = {},
-                            onImportClick = { imports++ },
+                            onImportClick = { imports += it },
                             modifier = Modifier.testTag("data-page"),
                             contentPadding = padding,
                         )
@@ -74,8 +76,9 @@ class PagerInteractionTest {
         compose.onNodeWithContentDescription("Settings").assertIsDisplayed()
         compose.onNodeWithTag("data-page").performTouchInput { swipeDown() }
         compose.onNodeWithContentDescription("Vault").assertIsDisplayed()
-        compose.onNodeWithText("Import Password").assertIsDisplayed().performClick()
-        assertEquals(1, imports)
+        compose.onNodeWithText("Detect automatically").assertIsDisplayed().performClick()
+        compose.onNodeWithText("Proton Pass").performScrollTo().performClick()
+        assertEquals(listOf(ImportFormat.Auto, ImportFormat.Proton), imports)
     }
 
     @Test

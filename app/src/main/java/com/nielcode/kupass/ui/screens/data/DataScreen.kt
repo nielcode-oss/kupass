@@ -19,12 +19,13 @@ import com.nielcode.kupass.ui.components.ListRow
 import com.nielcode.kupass.ui.components.ListSection
 import com.nielcode.kupass.ui.components.TopFade
 import com.nielcode.kupass.ui.components.pageVerticalScroll
+import com.nielcode.kupass.ui.screens.data.BackupViewModel.ImportFormat
 import com.nielcode.kupass.ui.screens.pagerPageInsets
 
 @Composable
 fun DataScreen(
     onExportClick: () -> Unit,
-    onImportClick: () -> Unit,
+    onImportClick: (ImportFormat) -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
 ) {
@@ -60,15 +61,42 @@ fun DataScreen(
                     )
                 }
                 ListSection(title = stringResource(R.string.data_import_title)) {
-                    ListRow(
-                        title = stringResource(R.string.nav_import),
-                        subtitle = stringResource(R.string.data_import_subtitle),
-                        chevron = true,
-                        onClick = onImportClick,
-                    )
+                    for ((format, title, subtitle) in importOptions) {
+                        ListRow(
+                            title = stringResource(title),
+                            subtitle = stringResource(subtitle),
+                            chevron = true,
+                            onClick = { onImportClick(format) },
+                        )
+                    }
                 }
             }
             TopFade(statusBar = statusBar, modifier = Modifier.align(Alignment.TopCenter))
         }
     }
 }
+
+/** Data › Import rows, top to bottom: automatic detection first, then one per source. */
+private val importOptions =
+    listOf(
+        Triple(
+            ImportFormat.Auto,
+            R.string.data_import_auto_title,
+            R.string.data_import_auto_subtitle,
+        ),
+        Triple(
+            ImportFormat.Kupass,
+            R.string.data_import_kupass_title,
+            R.string.data_import_kupass_subtitle,
+        ),
+        Triple(
+            ImportFormat.Google,
+            R.string.data_import_google_title,
+            R.string.data_import_google_subtitle,
+        ),
+        Triple(
+            ImportFormat.Proton,
+            R.string.data_import_proton_title,
+            R.string.data_import_proton_subtitle,
+        ),
+    )

@@ -32,6 +32,10 @@ object GooglePasswordCsv {
         return Result(entries, skipped)
     }
 
+    /** Whether [content] starts with a Proton Pass CSV header, which [decode] hands off. */
+    fun isProtonPass(content: String): Boolean =
+        ProtonPassCsv.isHeader(csvReader(content).nextRow().orEmpty())
+
     private fun parseRow(
         row: List<String>,
         headerSize: Int,

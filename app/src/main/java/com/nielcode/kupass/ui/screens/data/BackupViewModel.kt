@@ -161,8 +161,11 @@ class BackupViewModel(
         return VaultEvent.ExportSucceeded
     }
 
-    /** Reads JSON backups or Google CSV by content, regardless of the provider's name or MIME. */
-    fun importPasswords(uri: Uri) {
+    /**
+     * Reads Kupass backups, Google CSV, or Proton Pass exports by content, regardless of the
+     * provider's name or MIME. Any [format] other than [ImportFormat.Auto] refuses the others.
+     */
+    fun importPasswords(uri: Uri, format: ImportFormat = ImportFormat.Auto) {
         clearRevokedExport()
         val authState = authentication?.state?.value
         val nativeExportPending =
@@ -177,7 +180,7 @@ class BackupViewModel(
             viewModelScope
                 .launch(start = CoroutineStart.UNDISPATCHED) {
                     try {
-                        importFromFile(uri)
+                        importFromFile(uri, format)
                     } catch (e: BackupException) {
                         _events.send(e.toEvent())
                     } finally {
@@ -190,7 +193,7 @@ class BackupViewModel(
                 .takeIf { it.isActive }
     }
 
-    private suspend fun importFromFile(uri: Uri) {
+    private suspend fun importFromFile(uri: Uri, format: ImportFormat) {
         var archive: ProtonPassArchive.Content? = null
         try {
             val text = recoverable {
@@ -208,6 +211,10 @@ class BackupViewModel(
             }
             if (text == null) {
                 _events.send(VaultEvent.ImportReadFailed)
+                return
+            }
+            if (format != ImportFormat.Auto && format != detectFormat(archive != null, text)) {
+                _events.send(VaultEvent.ImportWrongFormat(format))
                 return
             }
             when (val content = archive) {
@@ -306,6 +313,14 @@ class BackupViewModel(
         cancelImport()
     }
 
+    /** The Data › Import option the user chose. */
+    enum class ImportFormat {
+        Auto,
+        Kupass,
+        Google,
+        Proton,
+    }
+
     /** An encrypted import waiting for its password or passphrase. */
     data class ImportPrompt(val source: ImportSource, val wrongPassword: Boolean = false) {
         val proton: Boolean
@@ -352,8 +367,20 @@ private fun MutableStateFlow<BackupViewModel.ImportPrompt?>.clearImportPrompt() 
     if (source is BackupViewModel.ImportSource.ProtonPgp) source.armored.fill(0)
 }
 
+private fun isKupassJson(content: String): Boolean =
+    content.firstOrNull { !it.isWhitespace() } in listOf('[', '{')
+
+/** The same routing [BackupViewModel] uses to decode, so a specific option matches Auto. */
+private fun detectFormat(zip: Boolean, text: String): BackupViewModel.ImportFormat =
+    when {
+        zip -> BackupViewModel.ImportFormat.Proton
+        isKupassJson(text) -> BackupViewModel.ImportFormat.Kupass
+        GooglePasswordCsv.isProtonPass(text) -> BackupViewModel.ImportFormat.Proton
+        else -> BackupViewModel.ImportFormat.Google
+    }
+
 private fun decodeText(content: String, password: CharArray?): GooglePasswordCsv.Result =
-    if (content.firstOrNull { !it.isWhitespace() } in listOf('[', '{')) {
+    if (isKupassJson(content)) {
         GooglePasswordCsv.Result(BackupCodec.decode(content, password), skipped = 0)
     } else GooglePasswordCsv.decode(content)
 

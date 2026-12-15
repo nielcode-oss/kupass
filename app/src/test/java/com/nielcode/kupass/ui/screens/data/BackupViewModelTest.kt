@@ -17,6 +17,7 @@ import com.nielcode.kupass.security.EntryAuthenticationViewModel.Action
 import com.nielcode.kupass.testing.FakePasswordDao
 import com.nielcode.kupass.testing.MainDispatcherRule
 import com.nielcode.kupass.ui.screens.VaultEvent
+import com.nielcode.kupass.ui.screens.data.BackupViewModel.ImportFormat
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -251,6 +252,65 @@ class BackupViewModelTest {
             assertEquals(expected, vm.events.first())
         }
         assertEquals(1, dao.stored.size)
+    }
+
+    @Test
+    fun `a specific import option refuses other formats before any prompt or write`() = runTest {
+        val kupassBackup =
+            BackupCodec.encode(listOf(entry()), PASSWORD.toCharArray(), iterations = ITERATIONS)
+        val cases =
+            listOf(
+                ImportFormat.Google to { registerProtonZip("data.json", protonJson()) },
+                ImportFormat.Kupass to
+                    {
+                        registerProtonZip(
+                            "data.pgp",
+                            protonPgpFixture(protonJson(), PASSWORD.toCharArray()),
+                        )
+                    },
+                ImportFormat.Kupass to { registerInput(CSV) },
+                ImportFormat.Proton to { registerInput(CSV) },
+                ImportFormat.Proton to { registerInput(kupassBackup) },
+                ImportFormat.Google to { registerInput(kupassBackup) },
+                ImportFormat.Google to { registerInput(PROTON_CSV) },
+            )
+        for ((format, register) in cases) {
+            val input = register()
+            val vm = viewModel()
+
+            vm.importPasswords(INPUT, format)
+            advanceUntilIdle()
+
+            assertEquals(VaultEvent.ImportWrongFormat(format), vm.events.first())
+            assertNull(vm.importPrompt.value)
+            assertTrue(input.closed)
+            assertFalse(vm.backupBusy.value)
+        }
+        assertTrue(dao.stored.isEmpty())
+    }
+
+    @Test
+    fun `each import option accepts its own format`() = runTest {
+        registerInput(CSV)
+        val vm = viewModel()
+        vm.importPasswords(INPUT, ImportFormat.Google)
+        advanceUntilIdle()
+        assertEquals(VaultEvent.ImportSucceeded(1, 0), vm.events.first())
+
+        registerInput(PROTON_CSV)
+        vm.importPasswords(INPUT, ImportFormat.Proton)
+        advanceUntilIdle()
+        assertEquals(VaultEvent.ImportSucceeded(1, 0), vm.events.first())
+
+        registerProtonZip("data.json", protonJson())
+        vm.importPasswords(INPUT, ImportFormat.Proton)
+        advanceUntilIdle()
+        assertEquals(VaultEvent.ImportSucceeded(1, 1), vm.events.first())
+
+        registerInput(BackupCodec.encode(listOf(entry()), PASSWORD.toCharArray(), ITERATIONS))
+        vm.importPasswords(INPUT, ImportFormat.Kupass)
+        advanceUntilIdle()
+        assertFalse(requireNotNull(vm.importPrompt.value).proton)
     }
 
     private fun registerProtonZip(name: String, payload: ByteArray): TrackingInput {
@@ -665,5 +725,8 @@ class BackupViewModelTest {
         const val PASSWORD = "correct horse battery"
         const val ITERATIONS = 10_000
         const val CSV = "name,url,username,password,note\nSite,https://example.com,u, padded ,note"
+        const val PROTON_CSV =
+            "type,name,url,email,username,password,note,totp,vault\n" +
+                "login,Proton CSV,https://proton.example,,u,pw,,,Personal"
     }
 }
