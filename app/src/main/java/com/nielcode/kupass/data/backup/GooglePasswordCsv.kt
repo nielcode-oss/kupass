@@ -171,7 +171,7 @@ object GooglePasswordCsv {
         return counts.maxByOrNull { it.second }?.takeIf { it.second > 0 }?.first ?: ','
     }
 
-    private fun validUrl(url: String): Boolean =
+    internal fun validUrl(url: String): Boolean =
         if (url.isBlank()) true
         else if (url.startsWith("android://", ignoreCase = true)) androidFacet.matches(url)
         else
