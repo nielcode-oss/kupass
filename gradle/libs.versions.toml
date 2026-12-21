@@ -25,7 +25,7 @@ lifecycleRuntimeKtx = "2.11.0"
 lifecycleViewmodelCompose = "2.11.0"
 material = "1.14.0"
 # Pinned: review the Mochi components Kupass uses before every upgrade (docs/codebase/CONCERNS.md).
-mochiCompose = "0.5.5"
+mochiCompose = "0.3.0"
 navigation3 = "1.2.1"
 ossLicenses = "0.13.0"
 playServicesOssLicenses = "17.5.3"
