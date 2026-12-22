@@ -11,6 +11,28 @@ import org.gradle.kotlin.dsl.withType
 /** Default rules plus config/detekt/detekt.yml and the Compose rules. No baseline: fix findings. */
 internal fun Project.configureDetekt() {
     pluginManager.apply("dev.detekt")
+    // Detekt's Kotlin analysis dependencies have their own classpaths, separate from the APK.
+    configurations
+        .matching { it.name in setOf("detekt", "detektPlugins") }
+        .configureEach {
+            resolutionStrategy.eachDependency {
+                when ("${requested.group}:${requested.name}") {
+                    "org.lz4:lz4-java" -> {
+                        useTarget("at.yawk.lz4:lz4-java:1.11.4")
+                        because(
+                            "Use the maintained LZ4 fork; the old coordinates have no patched release"
+                        )
+                    }
+                    "io.opentelemetry:opentelemetry-api",
+                    "io.opentelemetry:opentelemetry-context" -> {
+                        useVersion("1.67.0")
+                        because(
+                            "Keep the patched OpenTelemetry API and its context library aligned"
+                        )
+                    }
+                }
+            }
+        }
     extensions.configure<DetektExtension> {
         config.setFrom(rootProject.file("config/detekt/detekt.yml"))
         buildUponDefaultConfig.set(true)
