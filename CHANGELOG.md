@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.1.1] - 2026-12-24
+
 ### Added
 
 - Import Proton Pass CSV and ZIP exports from Data, including passphrase-protected ZIPs. Kupass imports logins, secure notes, and Wi-Fi entries and reports skipped items.
@@ -133,7 +135,8 @@ See the [GitHub release](https://github.com/nielcode-oss/kupass/releases/tag/v2.
 
 See the [GitHub release](https://github.com/nielcode-oss/kupass/releases/tag/v1.0.0).
 
-[Unreleased]: https://github.com/nielcode-oss/kupass/compare/v3.1.0...HEAD
+[Unreleased]: https://github.com/nielcode-oss/kupass/compare/v3.1.1...HEAD
+[3.1.1]: https://github.com/nielcode-oss/kupass/compare/v3.1.0...v3.1.1
 [3.1.0]: https://github.com/nielcode-oss/kupass/compare/v2.0.0...v3.1.0
 [2.0.0]: https://github.com/nielcode-oss/kupass/compare/v1.0.0...v2.0.0
 [1.0.0]: https://github.com/nielcode-oss/kupass/releases/tag/v1.0.0
