@@ -25,7 +25,7 @@ android {
         applicationId = "com.nielcode.kupass"
         targetSdk = 37
         versionCode = 5
-        versionName = "3.1.0"
+        versionName = "3.1.1"
         // The release workflow passes the pushed tag (-Pkupass.releaseTag=v3.1.0-beta.2), which
         // sets versionCode and the beta number. Local builds keep versionCode 5 and beta 0.
         val release =
