@@ -21,4 +21,4 @@
 #-renamesourcefileattribute SourceFile
 
 # MochiOverlayAccessibility.kt finds Mochi's dialog and menu overlays by this class name.
--keepnames class ui.feice.mochi.overlay.OverlayFrame
+-keepnames class ui.feice.mochi.overlay.OverlayHost
