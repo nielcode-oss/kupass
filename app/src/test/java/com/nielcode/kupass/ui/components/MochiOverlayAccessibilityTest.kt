@@ -20,7 +20,7 @@ import ui.feice.mochi.basic.MochiDialog
 import ui.feice.mochi.basic.MochiDialogAction
 import ui.feice.mochi.basic.MochiDialogActionRole
 
-/** Fails when a Mochi update renames the overlay class [mochiOverlayOpen] looks for. */
+/** Verifies that [mochiOverlayOpen] tracks the real dialog across show, dismiss, and reopen. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class MochiOverlayAccessibilityTest {
@@ -52,5 +52,9 @@ class MochiOverlayAccessibilityTest {
         visible = false
         compose.waitForIdle()
         assertFalse(open.value)
+
+        visible = true
+        compose.waitForIdle()
+        assertTrue(open.value)
     }
 }
